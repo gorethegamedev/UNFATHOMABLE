@@ -392,17 +392,17 @@ function animateLantern(L,t,dt){
 }
 
 /* ---------- rosto que chora (usado pela Weeper e pelo Elfo): olhos pretos, boca escancarada, lágrimas ---------- */
-function addCryFace(hg,rim){
-  const blk=new THREE.MeshBasicMaterial({color:0x000000});
+function addCryFace(hg,rim,tears=true){
+  const blk=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide});
   for(const sx of [-1,1]){
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,14,10),blk); eye.scale.set(1,1.5,.45); eye.position.set(sx*.04,.02,.09); hg.add(eye);
-    if(rim){ const r=new THREE.Mesh(new THREE.TorusGeometry(.036,.005,5,14),rim); r.scale.set(1,1.5,1); r.position.set(sx*.04,.02,.087); hg.add(r); }
-    const tear=new THREE.Mesh(new THREE.PlaneGeometry(.012,.17),new THREE.MeshBasicMaterial({color:0x05181c,transparent:true,opacity:.85})); tear.position.set(sx*.043,-.06,.094); hg.add(tear);
+    const eye=new THREE.Mesh(new THREE.CircleGeometry(.03,20),blk); eye.scale.set(1,1.55,1); eye.position.set(sx*.04,.02,.0905); eye.rotation.y=sx*.42; eye.rotation.x=-.05; hg.add(eye);   // olho 2D, colado no rosto
+    if(rim){ const r=new THREE.Mesh(new THREE.RingGeometry(.031,.037,20),rim); r.scale.set(1,1.55,1); r.position.copy(eye.position); r.position.z-=.0004; r.rotation.copy(eye.rotation); hg.add(r); }
+    if(tears){ const tear=new THREE.Mesh(new THREE.PlaneGeometry(.012,.17),new THREE.MeshBasicMaterial({color:0x05181c,transparent:true,opacity:.85})); tear.position.set(sx*.043,-.06,.094); hg.add(tear); }
   }
   const mouth=new THREE.Mesh(new THREE.SphereGeometry(.034,14,10),blk); mouth.scale.set(1,2.1,.45); mouth.position.set(0,-.058,.088); hg.add(mouth);
   if(rim){ const r=new THREE.Mesh(new THREE.TorusGeometry(.036,.005,5,14),rim); r.scale.set(1,2.1,1); r.position.set(0,-.058,.086); hg.add(r); }
   const drops=[];
-  for(const sx of [-1,1]) for(let k=0;k<3;k++){ const d=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),new THREE.MeshBasicMaterial({color:0x7fc8d4,transparent:true,opacity:.9}));
+  if(tears) for(const sx of [-1,1]) for(let k=0;k<3;k++){ const d=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),new THREE.MeshBasicMaterial({color:0x7fc8d4,transparent:true,opacity:.9}));
     d.userData={t:k/3,sx}; hg.add(d); drops.push(d); }
   return drops;
 }
@@ -428,7 +428,7 @@ function buildWeeper(){
   const head=new THREE.Mesh(new THREE.SphereGeometry(.1,24,16),skin); head.scale.set(.9,1.2,1); hg.add(head);
   const hcap=new THREE.Mesh(new THREE.SphereGeometry(.108,20,14,0,Math.PI*2,0,Math.PI*.58),hairM); hcap.position.set(0,.02,-.012); hcap.rotation.x=-.3; hg.add(hcap);
   const hcur=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,1.0,20,1,true,.9,Math.PI*2-1.8),hairM); hcur.position.set(0,1.38,-.03); inner.add(hcur);
-  const drops=addCryFace(hg,null);
+  const drops=addCryFace(hg,new THREE.MeshBasicMaterial({color:0xdfe8e6,side:THREE.DoubleSide}));
   const arms=[];
   for(const sx of [-1,1]){
     const arm=new THREE.Group(); arm.position.set(sx*.19,1.5,0); arm.rotation.set(-1.45,0,sx*.12); inner.add(arm);
@@ -498,7 +498,7 @@ function buildElf(){
   const hg=new THREE.Group(); hg.position.set(0,2.22,0); hg.scale.setScalar(1.75); inner.add(hg);
   const head=P(new THREE.SphereGeometry(.1,20,14),skin,0,0,0,hg); head.scale.set(.9,1.2,1);
   for(const sx of [-1,1]){ const ear=P(new THREE.ConeGeometry(.03,.22,4),skin,sx*.11,.03,-.01,hg); ear.rotation.z=-sx*(Math.PI/2+.35); }
-  const drops=addCryFace(hg,white);
+  const drops=addCryFace(hg,white,false);          // o elfo não chora
   // chapéu de elfo vermelho e verde, ponta caída com sininho
   const hatG=new THREE.Group(); hatG.position.set(0,.07,-.01); hg.add(hatG);
   P(new THREE.CylinderGeometry(.092,.108,.05,12),green,0,.0,0,hatG);
@@ -538,8 +538,9 @@ function buildBallerina(){
   const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
   const wood=new THREE.MeshStandardMaterial({color:0xcaa57c,roughness:.7,flatShading:true});
   const porc=new THREE.MeshStandardMaterial({color:0xece4d8,roughness:.35,emissive:0x1a1814,emissiveIntensity:.6});
-  const tutu=new THREE.MeshStandardMaterial({color:0xe9e3dd,roughness:.95,side:THREE.DoubleSide,emissive:0x1c1a1a,emissiveIntensity:.6});
-  const bod=new THREE.MeshStandardMaterial({color:0x35101c,roughness:.6});
+  const tutu=new THREE.MeshStandardMaterial({color:0xffc4d8,roughness:.95,side:THREE.DoubleSide,emissive:0x7a3a4c,emissiveIntensity:.9});
+  const tights=new THREE.MeshStandardMaterial({color:0xffb2ca,roughness:.8,emissive:0x6a3040,emissiveIntensity:.8});
+  const bod=new THREE.MeshStandardMaterial({color:0xff96b8,roughness:.55,emissive:0x6a2a40,emissiveIntensity:.8});
   const pink=new THREE.MeshStandardMaterial({color:0xf0b4c0,roughness:.35,emissive:0x2a1418,emissiveIntensity:.5});
   const hairM=new THREE.MeshStandardMaterial({color:0x0b0b0e,roughness:.6});
   const P=(geo,mat,x,y,z,p=inner)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m;};
@@ -547,10 +548,10 @@ function buildBallerina(){
   for(const sx of [-1,1]){
     const leg=new THREE.Group(); leg.position.set(sx*.11,1.3,0); inner.add(leg); legs.push(leg);
     P(new THREE.SphereGeometry(.05,10,8),wood,0,0,0,leg);
-    P(new THREE.CylinderGeometry(.04,.034,.55,8),wood,0,-.28,0,leg);
+    P(new THREE.CylinderGeometry(.04,.034,.55,8),tights,0,-.28,0,leg);
     const knee=new THREE.Group(); knee.position.y=-.56; leg.add(knee); knees.push(knee);
     P(new THREE.SphereGeometry(.042,10,8),wood,0,0,0,knee);
-    P(new THREE.CylinderGeometry(.034,.026,.52,8),wood,0,-.27,0,knee);
+    P(new THREE.CylinderGeometry(.034,.026,.52,8),tights,0,-.27,0,knee);
     P(new THREE.CylinderGeometry(.03,.024,.1,8),pink,0,-.55,0,knee);                          // meia/fita
     const toe=P(new THREE.ConeGeometry(.04,.2,8),pink,0,-.68,.02,knee); toe.rotation.x=Math.PI;   // sapatilha de ponta
     P(new THREE.TorusGeometry(.03,.006,5,10),pink,0,-.58,0,knee).rotation.x=Math.PI/2;
@@ -566,15 +567,28 @@ function buildBallerina(){
   P(new THREE.SphereGeometry(.12,20,14),porc,0,0,0,hg).scale.set(.9,1.18,1);
   P(new THREE.SphereGeometry(.125,16,10,0,Math.PI*2,0,Math.PI*.45),hairM,0,.03,-.015,hg);
   P(new THREE.SphereGeometry(.06,10,8),hairM,0,.19,-.08,hg);
+  // maquiagem borrada (ela chorou): sombra escorrida, riscos pretos nas bochechas, batom manchado
+  { const c=cvs(256,256),g=c.getContext('2d'); g.clearRect(0,0,256,256);
+    const blob=(x,y,rx,ry,col,a)=>{ const gr=g.createRadialGradient(x,y,1,x,y,Math.max(rx,ry)); gr.addColorStop(0,`rgba(${col},${a})`); gr.addColorStop(1,`rgba(${col},0)`); g.save(); g.translate(x,y); g.scale(rx/Math.max(rx,ry),ry/Math.max(rx,ry)); g.translate(-x,-y); g.fillStyle=gr; g.beginPath(); g.arc(x,y,Math.max(rx,ry),0,6.28); g.fill(); g.restore(); };
+    blob(84,108,34,26,'40,10,40',.85); blob(172,108,34,26,'40,10,40',.85);                          // sombra nos olhos
+    [[78,126,0],[92,128,4],[168,128,-4],[182,126,0]].forEach(([x,y,dx])=>{ g.strokeStyle='rgba(15,5,15,.55)'; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.moveTo(x,y); g.bezierCurveTo(x+dx,y+30,x-dx,y+56,x+dx*.5,y+92); g.stroke(); });   // rímel escorrendo
+    blob(128,188,38,16,'200,30,70',.8); blob(150,196,34,14,'200,30,70',.5); blob(104,200,22,10,'160,20,60',.35);   // batom borrado
+    g.strokeStyle='rgba(170,20,60,.55)'; g.lineWidth=5; g.beginPath(); g.moveTo(112,190); g.quadraticCurveTo(128,196,146,188); g.stroke();
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+    const patch=new THREE.Mesh(new THREE.SphereGeometry(.1215,28,18,Math.PI/2-.85,1.7,.3,1.75),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+    patch.scale.set(.9,1.18,1); hg.add(patch); }
+  // véu de tule rosa caindo da cabeça
+  { const veil=new THREE.Mesh(new THREE.PlaneGeometry(.34,.8,1,6),new THREE.MeshStandardMaterial({color:0xffc6d8,transparent:true,opacity:.3,roughness:1,side:THREE.DoubleSide,emissive:0x40202c,emissiveIntensity:.5}));
+    veil.position.set(0,-.22,-.14); veil.rotation.x=.12; hg.add(veil); }
   // braços articulados de madeira
   const arms=[], elbows=[];
   for(const sx of [-1,1]){
     const arm=new THREE.Group(); arm.position.set(sx*.2,1.86,0); inner.add(arm); arms.push(arm);
     P(new THREE.SphereGeometry(.04,10,8),wood,0,0,0,arm);
-    P(new THREE.CylinderGeometry(.03,.026,.42,8),wood,0,-.22,0,arm);
+    P(new THREE.CylinderGeometry(.034,.028,.42,8),tights,0,-.22,0,arm);
     const el=new THREE.Group(); el.position.y=-.45; arm.add(el); elbows.push(el);
     P(new THREE.SphereGeometry(.033,8,6),wood,0,0,0,el);
-    P(new THREE.CylinderGeometry(.026,.02,.42,8),wood,0,-.22,0,el);
+    P(new THREE.CylinderGeometry(.03,.022,.42,8),tights,0,-.22,0,el);
     P(new THREE.SphereGeometry(.03,8,6),porc,0,-.46,0,el).scale.set(1,1.2,.6);
     for(let f=0;f<3;f++){ const fg=P(new THREE.ConeGeometry(.007,.1,4),porc,(f-1)*.014,-.54,0,el); fg.rotation.z=Math.PI+(f-1)*.12; }
   }
@@ -598,9 +612,9 @@ function animateBallerina(B,t,dt){
   u.knees[0].rotation.x=0;
   u.legs[1].rotation.set(-1.25*p+Math.sin(ph*1.1)*.05*tw,0,-.05*p);                 // outra perna no ar (attitude)
   u.knees[1].rotation.x=1.5*p;
-  u.arms[0].rotation.set(0,0,-2.55*p+(.1+Math.sin(ph*1.2)*.05+(u.tx||0)*.1)*tw);   // braços em arco por cima da cabeça
-  u.arms[1].rotation.set(0,0, 2.55*p-(.1+Math.sin(ph*1.2+1)*.05+(u.tz||0)*.1)*tw);
-  u.elbows[0].rotation.z=.55*p; u.elbows[1].rotation.z=-.55*p;
+  u.arms[0].rotation.set(0,0,-2.78*p+(.1+Math.sin(ph*1.2)*.05+(u.tx||0)*.1)*tw);   // quinta posição: braços em oval acima da cabeça
+  u.arms[1].rotation.set(0,0, 2.78*p-(.1+Math.sin(ph*1.2+1)*.05+(u.tz||0)*.1)*tw);
+  u.elbows[0].rotation.z=-.82*p; u.elbows[1].rotation.z=.82*p;
   u.inner.position.y=Math.abs(Math.sin(u.spin*.5))*.05*p;
   u.hg.rotation.z=(Math.sin(ph*.9)*.25+(u.tx||0))*tw+.12*p; u.hg.rotation.x=(Math.sin(ph*.7)*.12)*tw;
   u.inner.rotation.x=.1*p;
@@ -1101,7 +1115,7 @@ function caughtTick(dt){
     at(lerp(2.0,.8,g)); rig.position.y=c.ry-1.25*fall;                                                   // você é derrubado no chão
     u.inner.rotation.y=u.spin=lerp(u.spin,Math.round(u.spin/6.2832)*6.2832,Math.min(1,t*4)); u.inner.rotation.x=.1;
     u.knees[0].rotation.x=0; u.legs[0].rotation.set(0,0,0); u.legs[1].rotation.set(lerp(-1.25,-1.95,up)+st*1.3,0,0); u.knees[1].rotation.x=lerp(1.5,.25,up)*(1-st);   // levanta a perna e desce
-    u.arms[0].rotation.z=-2.4; u.arms[1].rotation.z=2.4;
+    u.arms[0].rotation.z=-2.78; u.arms[1].rotation.z=2.78; u.elbows[0].rotation.z=-.82; u.elbows[1].rotation.z=.82;
     if(t>=1.3&&!c.hit){ c.hit=true; boom(); screech(.35,300,90,.8); buzzAll(1,500); }
     red=c.hit?Math.max(0,1-(t-1.3)*2):0; blk=c.hit?1:0; dur=2.3;
   } else {                                                  // COLOCA NO SACO
