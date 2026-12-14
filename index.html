@@ -30,7 +30,7 @@ const MONSTERS = [
   {name:'LANTERN MAN', threat:'THREAT: HIGH', model:'lanterneiro', map:'forest'},
   {name:'THE WEEPER', threat:'THREAT: HIGH', model:'weeper', map:'hospital'},
   {name:'GIFT ELF', threat:'THREAT: HIGH', model:'elf', map:'snow'},
-  {name:'MONSTER 4', threat:'THREAT: ???'},
+  {name:'BALLERINA', threat:'THREAT: HIGH', model:'ballerina', map:'theater'},
   {name:'MONSTER 5', threat:'THREAT: ???'},
   {name:'MONSTER 6', threat:'THREAT: ???'},
   {name:'MONSTER 7', threat:'THREAT: ???'},
@@ -208,6 +208,27 @@ function burlapCanvas(){
   blotches(g,256,256,14,'40,25,10',0.4,20,60); speckle(g,256,256,2500,true,.04,.15);
   return c;
 }
+function woodCanvas(){
+  const c=cvs(512,512),g=c.getContext('2d'); g.fillStyle='#4a2e1a'; g.fillRect(0,0,512,512);
+  for(let i=0;i<8;i++){ const y=i*64; g.fillStyle=['#52321c','#43281a','#5a3820','#3d2516'][i%4]; g.fillRect(0,y,512,62); g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,y+62,512,2);
+    for(let k=0;k<14;k++){ g.strokeStyle=`rgba(20,10,4,${rnd(.1,.3)})`; g.lineWidth=rnd(1,2); g.beginPath(); const yy=y+rnd(4,58); g.moveTo(0,yy); g.bezierCurveTo(150,yy+rnd(-4,4),350,yy+rnd(-4,4),512,yy); g.stroke(); }
+    const sx=rnd(60,450); g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(sx,y,2,62); }
+  blotches(g,512,512,20,'0,0,0',0.3,30,90); speckle(g,512,512,5000,true,.02,.08);
+  return c;
+}
+function redWallCanvas(){
+  const c=cvs(256,256),g=c.getContext('2d'); g.fillStyle='#3a0b12'; g.fillRect(0,0,256,256);
+  g.fillStyle='rgba(120,30,40,.35)'; for(let x=0;x<256;x+=64) for(let y=0;y<256;y+=64){ g.beginPath(); g.moveTo(x+32,y+6); g.quadraticCurveTo(x+54,y+32,x+32,y+58); g.quadraticCurveTo(x+10,y+32,x+32,y+6); g.fill(); }
+  g.fillStyle='#1b0a0a'; g.fillRect(0,196,256,60); g.fillStyle='#6a4a1c'; g.fillRect(0,192,256,5);
+  blotches(g,256,256,14,'0,0,0',0.35,20,70); speckle(g,256,256,2500,true,.02,.07);
+  return c;
+}
+function curtainCanvas(){
+  const c=cvs(256,256),g=c.getContext('2d');
+  for(let x=0;x<256;x+=16){ const gr=g.createLinearGradient(x,0,x+16,0); gr.addColorStop(0,'#2a0308'); gr.addColorStop(.5,'#8c1220'); gr.addColorStop(1,'#2a0308'); g.fillStyle=gr; g.fillRect(x,0,16,256); }
+  speckle(g,256,256,1500,false,.05,.2);
+  return c;
+}
 /* ---------- cenário: sala + corredor + sala da roleta ---------- */
 const WALL=0x2a2f55, FLOOR=0x1c1f38;
 // pisos
@@ -255,6 +276,7 @@ const WALK = [
   {x0:71,x1:129,z0:-29,z1:29},          // bosque do Lanterneiro
   {x0:-114.2,x1:-85.8,z0:-14.2,z1:14.2},// hospital
   {x0:271,x1:329,z0:-29,z1:29},         // neve do Elfo
+  {x0:482.2,x1:517.8,z0:-21.7,z1:21.7}, // teatro da Bailarina
 ];
 const inWalk=(x,z)=>WALK.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
 
@@ -511,6 +533,80 @@ function animateElf(E,t,dt){
   u.light.intensity=1.1+Math.sin(ph*6)*.25;
 }
 
+/* ---------- THE BALLERINA: bailarina marionete sem rosto, gira em pirueta sem parar ---------- */
+function buildBallerina(){
+  const root=new THREE.Group(), inner=new THREE.Group(); root.add(inner);
+  const wood=new THREE.MeshStandardMaterial({color:0xcaa57c,roughness:.7,flatShading:true});
+  const porc=new THREE.MeshStandardMaterial({color:0xece4d8,roughness:.35,emissive:0x1a1814,emissiveIntensity:.6});
+  const tutu=new THREE.MeshStandardMaterial({color:0xe9e3dd,roughness:.95,side:THREE.DoubleSide,emissive:0x1c1a1a,emissiveIntensity:.6});
+  const bod=new THREE.MeshStandardMaterial({color:0x35101c,roughness:.6});
+  const pink=new THREE.MeshStandardMaterial({color:0xf0b4c0,roughness:.35,emissive:0x2a1418,emissiveIntensity:.5});
+  const hairM=new THREE.MeshStandardMaterial({color:0x0b0b0e,roughness:.6});
+  const P=(geo,mat,x,y,z,p=inner)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m;};
+  const legs=[], knees=[];
+  for(const sx of [-1,1]){
+    const leg=new THREE.Group(); leg.position.set(sx*.11,1.3,0); inner.add(leg); legs.push(leg);
+    P(new THREE.SphereGeometry(.05,10,8),wood,0,0,0,leg);
+    P(new THREE.CylinderGeometry(.04,.034,.55,8),wood,0,-.28,0,leg);
+    const knee=new THREE.Group(); knee.position.y=-.56; leg.add(knee); knees.push(knee);
+    P(new THREE.SphereGeometry(.042,10,8),wood,0,0,0,knee);
+    P(new THREE.CylinderGeometry(.034,.026,.52,8),wood,0,-.27,0,knee);
+    P(new THREE.CylinderGeometry(.03,.024,.1,8),pink,0,-.55,0,knee);                          // meia/fita
+    const toe=P(new THREE.ConeGeometry(.04,.2,8),pink,0,-.68,.02,knee); toe.rotation.x=Math.PI;   // sapatilha de ponta
+    P(new THREE.TorusGeometry(.03,.006,5,10),pink,0,-.58,0,knee).rotation.x=Math.PI/2;
+  }
+  // tutu em várias camadas + corpete
+  for(let i=0;i<5;i++){ const d=P(new THREE.CylinderGeometry(.62-i*.07,.22,.035,26,1,true),tutu,0,1.3+i*.012-.05*i*.0,0); d.scale.y=1; d.position.y=1.28+i*.022; d.rotation.y=i*.6; }
+  P(new THREE.CylinderGeometry(.2,.11,.1,16),tutu,0,1.38,0);
+  P(new THREE.CylinderGeometry(.13,.11,.55,10),bod,0,1.64,0);
+  P(new THREE.SphereGeometry(.14,10,8),bod,0,1.88,0).scale.set(1.2,.5,.7);
+  P(new THREE.CylinderGeometry(.04,.05,.18,8),wood,0,2.02,0);
+  // cabeça lisa de porcelana, sem rosto, com coque
+  const hg=new THREE.Group(); hg.position.set(0,2.2,0); inner.add(hg);
+  P(new THREE.SphereGeometry(.12,20,14),porc,0,0,0,hg).scale.set(.9,1.18,1);
+  P(new THREE.SphereGeometry(.125,16,10,0,Math.PI*2,0,Math.PI*.45),hairM,0,.03,-.015,hg);
+  P(new THREE.SphereGeometry(.06,10,8),hairM,0,.19,-.08,hg);
+  // braços articulados de madeira
+  const arms=[], elbows=[];
+  for(const sx of [-1,1]){
+    const arm=new THREE.Group(); arm.position.set(sx*.2,1.86,0); inner.add(arm); arms.push(arm);
+    P(new THREE.SphereGeometry(.04,10,8),wood,0,0,0,arm);
+    P(new THREE.CylinderGeometry(.03,.026,.42,8),wood,0,-.22,0,arm);
+    const el=new THREE.Group(); el.position.y=-.45; arm.add(el); elbows.push(el);
+    P(new THREE.SphereGeometry(.033,8,6),wood,0,0,0,el);
+    P(new THREE.CylinderGeometry(.026,.02,.42,8),wood,0,-.22,0,el);
+    P(new THREE.SphereGeometry(.03,8,6),porc,0,-.46,0,el).scale.set(1,1.2,.6);
+    for(let f=0;f<3;f++){ const fg=P(new THREE.ConeGeometry(.007,.1,4),porc,(f-1)*.014,-.54,0,el); fg.rotation.z=Math.PI+(f-1)*.12; }
+  }
+  // fios de marionete subindo até o escuro
+  const pts=[]; const anchors=[[0,2.32,0],[-.2,1.86,0],[.2,1.86,0],[-.2,1.0,.02],[.2,1.0,.02],[-.2,1.25,0],[.2,1.25,0]];
+  anchors.forEach(([x,y,z])=>{ pts.push(x,y,z, x*.2,y+8,z*.2); });
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  inner.add(new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0xb9b2a6,transparent:true,opacity:.7})));
+  const light=new THREE.PointLight(0xffe0c0,1.6,5); light.position.set(0,2.3,.8); inner.add(light);
+  root.userData={kind:'ballerina',inner,legs,knees,arms,elbows,hg,light,phase:Math.random()*6,pose:0,spin:0,chasing:false,speed:0,twitch:0};
+  return root;
+}
+function animateBallerina(B,t,dt){
+  const u=B.userData; if(u.override)return; const ph=u.phase+t;
+  u.pose+=((u.chasing?1:0)-u.pose)*Math.min(1,dt*7); const p=u.pose;
+  if(u.chasing) u.spin+=dt*10.5;                                                    // pirueta sem parar
+  u.inner.rotation.y=u.spin;
+  u.twitch-=dt; if(u.twitch<=0){ u.twitch=.25+Math.random()*.6; u.tx=(Math.random()-.5)*.5; u.tz=(Math.random()-.5)*.5; }   // tremidinhas de marionete
+  const tw=(1-p);
+  u.legs[0].rotation.set(0,0,.04*Math.sin(ph*1.3)*tw);                              // perna de apoio esticada
+  u.knees[0].rotation.x=0;
+  u.legs[1].rotation.set(-1.25*p+Math.sin(ph*1.1)*.05*tw,0,-.05*p);                 // outra perna no ar (attitude)
+  u.knees[1].rotation.x=1.5*p;
+  u.arms[0].rotation.set(0,0,-2.55*p+(.1+Math.sin(ph*1.2)*.05+(u.tx||0)*.1)*tw);   // braços em arco por cima da cabeça
+  u.arms[1].rotation.set(0,0, 2.55*p-(.1+Math.sin(ph*1.2+1)*.05+(u.tz||0)*.1)*tw);
+  u.elbows[0].rotation.z=.55*p; u.elbows[1].rotation.z=-.55*p;
+  u.inner.position.y=Math.abs(Math.sin(u.spin*.5))*.05*p;
+  u.hg.rotation.z=(Math.sin(ph*.9)*.25+(u.tx||0))*tw+.12*p; u.hg.rotation.x=(Math.sin(ph*.7)*.12)*tw;
+  u.inner.rotation.x=.1*p;
+  u.light.intensity=1.5+Math.sin(ph*5)*.3;
+}
+
 /* ---------- ROLETA DE PESADELOS (faixa horizontal de celas, como no vídeo) ---------- */
 function hazardTexture(){
   const c=document.createElement('canvas'); c.width=64; c.height=256; const g=c.getContext('2d');
@@ -541,6 +637,7 @@ const cells=MONSTERS.map(m=>{
   const mat=new THREE.MeshStandardMaterial({color:m.safe?0xffffff:0x1a1214,roughness:.8});
   if(m.safe){ [[0,0,.14],[-.12,-.02,.1],[.12,-.02,.1]].forEach(([x,y,r])=>{const c=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);c.position.set(x,0.75+y,0.4);g.add(c);}); }
   else if(m.model==='weeper'){ const W=buildWeeper(); W.userData.hover=0.1; W.scale.setScalar(0.68); W.position.set(0,0.35,0.3); g.add(W); animated.push(W); }
+  else if(m.model==='ballerina'){ const B=buildBallerina(); B.scale.setScalar(0.62); B.position.set(0,0.35,0.3); g.add(B); animated.push(B); }
   else if(m.model==='elf'){ const E=buildElf(); E.scale.setScalar(0.62); E.position.set(0,0.35,0.3); g.add(E); animated.push(E); }
   else if(m.model==='lanterneiro'){ const L=buildLanterneiro(); L.scale.setScalar(0.68); L.position.set(0,0.35,0.3); g.add(L); animated.push(L); }
   else { const mon=new THREE.Mesh(new THREE.CapsuleGeometry(0.2,1.2,6,12),mat); mon.position.set(0,1.2,0.3); g.add(mon);
@@ -573,7 +670,7 @@ enterBtn.g.rotation.x=-Math.PI/2; enterBtn.g.updateMatrixWorld(true); enterBtn.g
 function showResult(){
   const i=((Math.round(scroll/SPACING)%cells.length)+cells.length)%cells.length; const m=MONSTERS[i];
   pendingMap=m.map||null; enterBtn.g.visible=!!m.map;
-  if(m.map) enterBtn.lbl.userData.set(m.map==='forest'?'ENTER\nFOREST':m.map==='hospital'?'ENTER\nHOSPITAL':'ENTER\nSNOW',enterBtn.color);
+  if(m.map) enterBtn.lbl.userData.set(m.map==='forest'?'ENTER\nFOREST':m.map==='hospital'?'ENTER\nHOSPITAL':m.map==='theater'?'ENTER\nTHEATER':'ENTER\nSNOW',enterBtn.color);
   resultSign.userData.set(m.safe?"TONIGHT IT'S JUST A DREAM":"TONIGHT IT'S "+m.name,null,m.safe?'#7dffb0':'#ff4050');
 }
 
@@ -682,7 +779,7 @@ function buzz(h){try{const a=h.gamepad&&h.gamepad.hapticActuators&&h.gamepad.hap
 
 /* ---------- mundos das noites: BOSQUE (Lantern Man) e HOSPITAL (The Weeper) ---------- */
 const OX=100, NIGHT=150;                       // centro do bosque em X; segundos até amanhecer
-let world='lobby', inForest=false, inHospital=false, inSnow=false, nightT=0, hudSec=-1;
+let world='lobby', inForest=false, inHospital=false, inSnow=false, inTheater=false, nightT=0, hudSec=-1;
 const rng=(()=>{let a=1337;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})();
 
 /* ===== BOSQUE ===== */
@@ -824,6 +921,36 @@ function snowTick(dt){
 }
 const elf=buildElf(); elf.scale.setScalar(1.15); elf.position.set(SX,0,-18); snowy.add(elf); animated.push(elf);
 
+/* ===== TEATRO ABANDONADO (mapa da Bailarina) ===== */
+const THX=500, theater=new THREE.Group(); theater.visible=false; scene.add(theater);
+const theaterH=(x,z)=>z<-15?1.0:0;
+{ const WOOD=mkTex(woodCanvas()), RW=mkTex(redWallCanvas()), CT=mkTex(curtainCanvas());
+  const T=(x,y,z,w,h,d,map,tile)=>{ const m=texBox(x,y,z,w,h,d,map,tile); scene.remove(m); theater.add(m); return m; };
+  T(THX,-0.5,0,36,1,44,WOOD,3);                                  // chão de madeira
+  T(THX,0.5,-18.5,36,1,7,WOOD,3);                                // palco (1 m de altura)
+  T(THX,3.5,-22.1,36.4,7,0.2,RW,4); T(THX,3.5,22.1,36.4,7,0.2,RW,4);
+  T(THX-18.1,3.5,0,0.2,7,44.4,RW,4); T(THX+18.1,3.5,0,0.2,7,44.4,RW,4);
+  T(THX,3.5,-21.3,34,6,0.5,CT,3);                                // cortina do fundo
+  T(THX-16,4.0,-17,3.6,6,1.2,CT,3); T(THX+16,4.0,-17,3.6,6,1.2,CT,3);   // cortinas laterais
+  T(THX,6.2,-16.2,36,1.6,0.6,CT,3);                              // sanefa
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(36,44),new THREE.MeshStandardMaterial({color:0x180a0c,roughness:1,side:THREE.DoubleSide})); ceil.rotation.x=Math.PI/2; ceil.position.set(THX,7,0); theater.add(ceil);
+  // poltronas (instanciadas): assento + encosto
+  const NS=15*20;
+  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.45,.8),new THREE.MeshStandardMaterial({color:0x8c1424,roughness:.9}),NS);
+  const backs=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.8,.14),new THREE.MeshStandardMaterial({color:0x74101e,roughness:.9}),NS);
+  const o=new THREE.Object3D();
+  let i=0; for(let r=0;r<15;r++) for(let c=-11;c<=11;c++){ if(Math.abs(c)<2) continue; const x=THX+c*1.22+(c>0?-.4:.4), z=-12+r*1.75;
+    o.rotation.set(0,0,0); o.scale.set(1,1,1); o.position.set(x,.25,z); o.updateMatrix(); seats.setMatrixAt(i,o.matrix);
+    o.position.set(x,.65,z+.42); o.updateMatrix(); backs.setMatrixAt(i,o.matrix); i++; }
+  theater.add(seats,backs);
+  // lustres e refletor do palco
+  [[THX,0,5],[THX,0,-18]].forEach(([x,y,z])=>{ const ch=new THREE.Mesh(new THREE.TorusGeometry(.9,.06,6,18),new THREE.MeshStandardMaterial({color:0xb8892a,metalness:.8,roughness:.3})); ch.rotation.x=Math.PI/2; ch.position.set(x,6.2,z); theater.add(ch);
+    for(let k=0;k<8;k++){ const a=k/8*6.28; const b=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xffe2a0})); b.position.set(x+Math.cos(a)*.9,6.2,z+Math.sin(a)*.9); theater.add(b); } });
+}
+const theaterLights=[[THX,5.8,-17,22,24],[THX,5.8,2,16,26],[THX,5.8,15,12,22]].map(([x,y,z,I,D])=>{ const L=new THREE.PointLight(0xffd6a0,I,D); L.position.set(x,y,z); L.visible=false; scene.add(L); return L; });
+const ball=buildBallerina(); ball.scale.setScalar(1.12); ball.position.set(THX,1,-18); theater.add(ball); animated.push(ball);
+makeButton('LEAVE',new THREE.Vector3(THX,1.3,21.95),Math.PI,0.5,0.2,()=>endNight(null),'#5a1620');
+
 /* ===== HOSPITAL (labirinto) ===== */
 const HX=-100, HC=3.2, HN=9, HH=3.15;
 const hospital=new THREE.Group(); hospital.visible=false; scene.add(hospital);
@@ -882,22 +1009,23 @@ makeButton('LEAVE',new THREE.Vector3(SX,1.15,22.4),0,0.5,0.2,()=>endNight(null),
 
 function goTo(x,z){ rig.position.set(x,0,z); rig.rotation.set(0,0,0); vel.set(0,0,0); hands.forEach(h=>h.ready=false); }
 function setWorld(w){
-  world=w; inForest=(w==='forest'); inHospital=(w==='hospital'); inSnow=(w==='snow'); const night=inForest||inHospital||inSnow;
-  hud.visible=night; forest.visible=inForest; snowy.visible=inSnow; hospital.visible=inHospital; sky.visible=!inHospital; snowPts.visible=inSnow;
-  const bg=inForest?0x0a1420:inHospital?0x07090a:inSnow?0x16223a:0x070914; scene.background.set(bg);
-  scene.fog=inForest?new THREE.Fog(0x0a1420,3,26):inHospital?new THREE.Fog(0x07090a,3,20):inSnow?new THREE.Fog(0x16223a,4,30):new THREE.Fog(0x070914,8,38);
-  hemi.intensity=inForest?1.1:inHospital?.55:inSnow?1.5:1.6; lamp1.visible=lamp2.visible=!night;
-  forestLights.forEach(l=>l.visible=inForest); s_forestLights.forEach(l=>l.visible=inSnow); hospLight.visible=inHospital;
+  world=w; inTheater=(w==='theater'); inForest=(w==='forest'); inHospital=(w==='hospital'); inSnow=(w==='snow'); const night=inForest||inHospital||inSnow||inTheater;
+  hud.visible=night; forest.visible=inForest; snowy.visible=inSnow; hospital.visible=inHospital; theater.visible=inTheater; sky.visible=!(inHospital||inTheater); snowPts.visible=inSnow;
+  const bg=inForest?0x0a1420:inHospital?0x07090a:inSnow?0x16223a:inTheater?0x0a0508:0x070914; scene.background.set(bg);
+  scene.fog=inForest?new THREE.Fog(0x0a1420,3,26):inHospital?new THREE.Fog(0x07090a,3,20):inSnow?new THREE.Fog(0x16223a,4,30):inTheater?new THREE.Fog(0x0a0508,4,40):new THREE.Fog(0x070914,8,38);
+  hemi.intensity=inForest?1.1:inHospital?.55:inSnow?1.5:inTheater?1.0:1.6; lamp1.visible=lamp2.visible=!night;
+  forestLights.forEach(l=>l.visible=inForest); s_forestLights.forEach(l=>l.visible=inSnow); hospLight.visible=inHospital; theaterLights.forEach(l=>l.visible=inTheater);
 }
 function enterMap(name){
   nightT=0; hudSec=-1;
   if(name==='forest'){ setWorld('forest'); mon.userData.chasing=false; mon.position.set(OX+(rng()-.5)*6,terrainH(OX,-18),-18); goTo(OX,24); }
   else if(name==='hospital'){ setWorld('hospital'); ghost.position.set(ghostStart.x,0,ghostStart.z); goTo(hospSpawn.x,hospSpawn.z); }
+  else if(name==='theater'){ setWorld('theater'); ball.userData.chasing=false; ball.userData.spin=0; ball.position.set(THX+(rng()-.5)*6,1,-18); goTo(THX,19); }
   else if(name==='snow'){ setWorld('snow'); elf.userData.chasing=false; elf.position.set(SX+(rng()-.5)*6,s_terrainH(SX,-18),-18); goTo(SX,24); }
 }
 function endNight(win,kind){
-  const k=kind||(inHospital?'weeper':inSnow?'elf':'lantern');
-  setWorld('lobby'); goTo(0,3.5); enterBtn.g.visible=false; pendingMap=null; mon.userData.chasing=false; elf.userData.chasing=false;
+  const k=kind||(inHospital?'weeper':inSnow?'elf':inTheater?'ballerina':'lantern');
+  setWorld('lobby'); goTo(0,3.5); enterBtn.g.visible=false; pendingMap=null; mon.userData.chasing=false; elf.userData.chasing=false; ball.userData.chasing=false;
   resultSign.userData.set('WHO IS IT TONIGHT?',null,'#c8cffa');
   say(win===true?'You survived\nthe night!':win===false?CATCH_MSG[k]:'Back in the\nlobby.');
 }
@@ -937,11 +1065,11 @@ const sackRim=new THREE.Mesh(new THREE.TorusGeometry(.32,.025,6,22),new THREE.Me
 
 let caught=null, caughtMon=null;
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x), lerp=(a,b,k)=>a+(b-a)*k;
-const CATCH_MSG={lantern:'The Lantern Man\npunched you...',weeper:'The Weeper\ntore you apart...',elf:'The Gift Elf\nbagged you...'};
+const CATCH_MSG={lantern:'The Lantern Man\npunched you...',weeper:'The Weeper\ntore you apart...',elf:'The Gift Elf\nbagged you...',ballerina:'The Ballerina\nstomped you...'};
 function startCatch(kind,m){
   if(caught)return; camera.getWorldPosition(headW);
   let dx=m.position.x-headW.x, dz=m.position.z-headW.z; const d=Math.hypot(dx,dz)||1; dx/=d; dz/=d;
-  caught={kind,m,t:0,ux:dx,uz:dz,hx:headW.x,hz:headW.z,hy:headW.y,gy:m.position.y,hit:false,f2:false};
+  caught={kind,m,t:0,ux:dx,uz:dz,hx:headW.x,hz:headW.z,hy:headW.y,gy:m.position.y,ry:rig.position.y,hit:false,f2:false};
   caughtMon=m; m.userData.override=true; m.userData.chasing=false; vel.set(0,0,0);
   m.rotation.y=Math.atan2(-dx,-dz); m.position.x=headW.x+dx*2; m.position.z=headW.z+dz*2;
   if(kind==='elf') ting(.35);
@@ -950,22 +1078,32 @@ function caughtTick(dt){
   if(!caught)return; const c=caught, m=c.m, u=m.userData; if(ATK_T!==undefined){ c.t=+ATK_T; dt=0; } c.t+=dt; const t=c.t;
   const at=d=>{ m.position.x=c.hx+c.ux*d; m.position.z=c.hz+c.uz*d; };
   let red=0, blk=0, dur=2.0;
-  if(c.kind==='lantern'){                                   // SOCO
-    const w=ease(t/.55), p=ease((t-.55)/.07);
-    at(2.0-.45*w-.15*p);
-    u.arms[1].rotation.set(lerp(lerp(-1.1,1.3,w),-1.2,p),0,-.1); u.arms[0].rotation.set(-1.0+.2*Math.sin(t*9),0,.1);
-    u.inner.rotation.x=lerp(.25,-.35,w)+.75*p*(1-ease((t-.9)/.4)); u.legs[0].rotation.x=u.legs[1].rotation.x=0; u.head.rotation.x=lerp(.1,-.4,w)+.7*p;
-    if(t>=.6&&!c.hit){ c.hit=true; boom(); screech(.5,500,150,.7); buzzAll(1,400); }
-    red=c.hit?Math.max(0,1-(t-.6)*1.6):0; blk=ease((t-1.0)/.8); dur=2.0;
+  if(c.kind==='lantern'){                                   // AGARRA, LEVANTA E SOCA
+    const g=ease(t/.4), lift=ease((t-.25)/.45)*.6, w=ease((t-.7)/.35), p=ease((t-1.05)/.07);
+    rig.position.y=c.ry+lift;
+    at(lerp(2.0,1.55,g)-.15*p);
+    u.arms[0].rotation.set(-1.25,0,.1);                                                                      // mão esquerda segura você
+    u.arms[1].rotation.set(lerp(lerp(-1.1,1.3,w),-1.35,p),0,-.1);                                           // direita recua e soca
+    u.inner.rotation.x=lerp(.25,-.3,w)+.7*p*(1-ease((t-1.3)/.4)); u.legs[0].rotation.x=u.legs[1].rotation.x=0; u.head.rotation.x=lerp(.1,-.4,w)+.7*p;
+    if(t>=1.1&&!c.hit){ c.hit=true; boom(); screech(.5,500,150,.7); buzzAll(1,400); }
+    red=c.hit?Math.max(0,1-(t-1.1)*1.6):0; blk=ease((t-1.5)/.8); dur=2.3;
   } else if(c.kind==='weeper'){                             // RASGA NO MEIO
     const g=ease(t/.8), s=ease((t-1.0)/.18);
-    at(lerp(2.0,.95,g)); u.inner.position.y=u.hover+Math.sin(t*5)*.03+.05*g; u.inner.rotation.x=.25*g;
+    at(lerp(2.0,.95,g)); rig.position.y=c.ry+ease((t-.15)/.8)*1.1+Math.sin(t*4)*.02*g; u.inner.position.y=u.hover+Math.sin(t*5)*.03+.05*g; u.inner.rotation.x=.25*g;
     u.arms[0].rotation.set(lerp(-1.45,-2.7,g)+s*1.6,0,lerp(.12,.3,g)-s*1.1); u.arms[1].rotation.set(lerp(-1.45,-2.7,g)+s*1.6,0,lerp(-.12,-.3,g)+s*1.1);
     u.hg.rotation.x=-.5*g; u.hg.rotation.z=Math.sin(t*30)*.05*g;
     if(t>=1.0&&!c.hit){ c.hit=true; screech(1.2,1200,260,1); boom(); buzzAll(1,600); tearG.visible=true; }
     if(c.hit){ const k=ease((t-1.0)/.5); tearHalves[0].position.x=-k*.6; tearHalves[1].position.x=k*.6; tearBg.material.opacity=1;
       tearG.visible=t<1.75; }
     blk=ease((t-1.55)/.6); dur=2.35;
+  } else if(c.kind==='ballerina'){                          // PISA EM VOCÊ
+    const g=ease(t/.5), fall=ease((t-.45)/.35), up=ease((t-.7)/.35), st=ease((t-1.2)/.12);
+    at(lerp(2.0,.8,g)); rig.position.y=c.ry-1.25*fall;                                                   // você é derrubado no chão
+    u.inner.rotation.y=u.spin=lerp(u.spin,Math.round(u.spin/6.2832)*6.2832,Math.min(1,t*4)); u.inner.rotation.x=.1;
+    u.knees[0].rotation.x=0; u.legs[0].rotation.set(0,0,0); u.legs[1].rotation.set(lerp(-1.25,-1.95,up)+st*1.3,0,0); u.knees[1].rotation.x=lerp(1.5,.25,up)*(1-st);   // levanta a perna e desce
+    u.arms[0].rotation.z=-2.4; u.arms[1].rotation.z=2.4;
+    if(t>=1.3&&!c.hit){ c.hit=true; boom(); screech(.35,300,90,.8); buzzAll(1,500); }
+    red=c.hit?Math.max(0,1-(t-1.3)*2):0; blk=c.hit?1:0; dur=2.3;
   } else {                                                  // COLOCA NO SACO
     const g=ease(t/.8), s=ease((t-.15)/.75);
     at(lerp(2.0,1.15,g)); u.sackPivot.rotation.x=s*Math.PI;
@@ -1012,6 +1150,7 @@ function nightTick(dt,chase){
   if(inForest) chaseOutdoor(mon,terrainH,dt,3.4+2.6*ratio,'lantern');
   else if(inSnow){ chaseOutdoor(elf,s_terrainH,dt,3.0+2.4*ratio,'elf');
     const u=elf.userData; u.tingT-=dt; if(u.tingT<=0){ u.tingT=.34; const d=Math.hypot(headW.x-elf.position.x,headW.z-elf.position.z); ting(Math.max(.02,.3*(1-d/22))); } }
+  else if(inTheater) chaseOutdoor(ball,theaterH,dt,3.2+2.4*ratio,'ballerina');
   else if(inHospital){
     const sp=2.6+2.0*ratio; const [gi,gj]=cellIJ(ghost.position.x,ghost.position.z), [pi,pj]=cellIJ(headW.x,headW.z);
     let tx=headW.x,tz=headW.z; if(gi!==pi||gj!==pj){ const [ni,nj]=nextCell(gi,gj,pi,pj); tx=cxOf(ni); tz=czOf(nj); }
@@ -1028,6 +1167,8 @@ const HASH=location.hash; let atkTest=null;
 if(HASH==='#bosque'){ setWorld('forest'); mon.position.set(OX,terrainH(OX,8),8); mon.userData.chasing=true; mon.userData.speed=3.2; }
 if(HASH==='#hospital'){ setWorld('hospital'); ghost.position.set(hospSpawn.x,0,hospSpawn.z-2.4); }
 if(HASH==='#snow'){ setWorld('snow'); elf.position.set(SX,s_terrainH(SX,8),8); elf.userData.chasing=true; elf.userData.speed=3.4; }
+if(HASH==='#theater'){ setWorld('theater'); ball.position.set(THX,0,6); ball.userData.chasing=true; ball.userData.speed=3.2; }
+if(HASH==='#atk-ballerina'){ setWorld('theater'); ball.position.set(THX,0,13); atkTest=['ballerina',ball]; }
 if(HASH==='#atk-lantern'){ setWorld('forest'); mon.position.set(OX,terrainH(OX,15),15); atkTest=['lantern',mon]; }
 if(HASH==='#atk-weeper'){ setWorld('hospital'); ghost.position.set(hospSpawn.x,0,hospSpawn.z-3); atkTest=['weeper',ghost]; }
 if(HASH==='#atk-elf'){ setWorld('snow'); elf.position.set(SX,s_terrainH(SX,15),15); atkTest=['elf',elf]; }
@@ -1092,9 +1233,9 @@ function physics(dt){
   camera.getWorldPosition(tmp);
   if(!inWalk(tmp.x,tmp.z)){ rig.position.x=prev.x; rig.position.z=prev.z; vel.x=0; vel.z=0; }
   camera.getWorldPosition(tmp);
-  const fy=inForest?terrainH(tmp.x,tmp.z):inSnow?s_terrainH(tmp.x,tmp.z):0;
+  const fy=inForest?terrainH(tmp.x,tmp.z):inSnow?s_terrainH(tmp.x,tmp.z):inTheater?theaterH(tmp.x,tmp.z):0;
   if(tmp.y<fy+BODY_RADIUS){ rig.position.y+=fy+BODY_RADIUS-tmp.y; if(vel.y<0)vel.y=0; }
-  const maxY=(inForest||inSnow)?9:inHospital?2.8:3.3;
+  const maxY=(inForest||inSnow)?9:inTheater?6.5:inHospital?2.8:3.3;
   if(tmp.y>maxY){ rig.position.y-=tmp.y-maxY; if(vel.y>0)vel.y=0; }
   const rh=hands.find(h=>h.handed==='right'&&h.gamepad);
   if(rh){ const ax=rh.gamepad.axes; const x=ax.length>=4?ax[2]:ax[0];
@@ -1122,7 +1263,7 @@ const clock=new THREE.Clock();
 const lookTarget=new THREE.Vector3();
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
-  animated.forEach(L=>{ const k=L.userData.kind; if(k==='weeper') animateWeeper(L,t,dt); else if(k==='elf') animateElf(L,t,dt); else animateLantern(L,t,dt); });
+  animated.forEach(L=>{ const k=L.userData.kind; if(k==='weeper') animateWeeper(L,t,dt); else if(k==='elf') animateElf(L,t,dt); else if(k==='ballerina') animateBallerina(L,t,dt); else animateLantern(L,t,dt); });
   caughtTick(dt); if(inSnow) snowTick(dt);
   camera.getWorldPosition(headW); sky.position.copy(headW);                        // céu acompanha você
   if(inHospital){ hospLight.position.set(headW.x,headW.y+.3,headW.z); hospLight.intensity=6.5+Math.sin(t*3)*.3-(Math.random()<.012?3:0); }
@@ -1134,7 +1275,7 @@ renderer.setAnimationLoop(()=>{
   if(!spinVel&&!snapping&&!resultShown){ resultShown=true; showResult(); }
   if(renderer.xr.isPresenting){
     document.getElementById('info').style.display='none';
-    physics(dt); pokeButtons(dt); if(inForest||inHospital||inSnow) nightTick(dt,true);
+    physics(dt); pokeButtons(dt); if(inForest||inHospital||inSnow||inTheater) nightTick(dt,true);
     // corpo pendurado na cabeça, gira só no eixo Y
     camera.getWorldPosition(me.body.position);
     const e=new THREE.Euler().setFromQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()),'YXZ');
@@ -1144,6 +1285,7 @@ renderer.setAnimationLoop(()=>{
     if(atkTest){ atkTest.w=(atkTest.w===undefined?3:atkTest.w)-1; if(atkTest.w<0){ const [k,m]=atkTest; atkTest=null; startCatch(k,m); } }
     if(location.hash==='#hospital'||location.hash==='#atk-weeper'){ rig.position.set(hospSpawn.x,0,hospSpawn.z); rig.rotation.set(0,0,0); camera.position.set(0,1.6,(ATK_T!==undefined&&caught)?2.6:0); lookTarget.set(hospSpawn.x,ATK_T!==undefined?2.1:1.5,hospSpawn.z-6); }
     else if(location.hash==='#lobby'){ rig.position.set(0,0,3.6); rig.rotation.set(0,0,0); camera.position.set(0,1.6,0); lookTarget.set(-1.5,2.3,-3); }
+    else if(location.hash==='#theater'||location.hash==='#atk-ballerina'){ rig.position.set(THX,0,19); rig.rotation.set(0,0,0); camera.position.set(0,1.7,(ATK_T!==undefined&&caught)?2.4:0); lookTarget.set(THX,location.hash==='#atk-ballerina'?1.6:1.5,0); }
     else if(location.hash==='#snow'||location.hash==='#atk-elf'){ rig.position.set(SX,0,21); rig.rotation.set(0,0,0); camera.position.set(0,1.7,(ATK_T!==undefined&&caught)?2.6:0); lookTarget.set(SX,location.hash==='#atk-elf'?2.2:1.6,0); }
     else if(location.hash==='#bosque'||location.hash==='#atk-lantern'){ rig.position.set(OX,0,21); rig.rotation.set(0,0,0); camera.position.set(0,1.7,(ATK_T!==undefined&&caught)?2.6:0); lookTarget.set(OX,location.hash==='#atk-lantern'?2.3:1.6,0); }
     else if(location.hash==='#roleta'||location.hash==='#lanterneiro'){ rig.position.set(0,0,location.hash==='#lanterneiro'?-14.6:-11); rig.rotation.set(0,0,0); camera.position.set(0,1.6,0); lookTarget.set(0,1.4,-17.6); }
